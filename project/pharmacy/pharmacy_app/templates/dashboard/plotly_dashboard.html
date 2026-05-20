@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Дашборд Plotly</title>
+    
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f2f5;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .controls {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .control-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+        }
+        
+        input[type="range"], select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .value-display {
+            display: inline-block;
+            margin-left: 5px;
+            font-weight: bold;
+            color: #007bff;
+        }
+        
+        .btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+        
+        .btn:hover {
+            background: #0056b3;
+        }
+        
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .chart-container {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            min-height: 400px;
+        }
+        
+        .chart-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+            text-align: center;
+        }
+        
+        .chart {
+            height: 350px;
+            width: 100%;
+        }
+        
+        .nav {
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .nav a {
+            display: inline-block;
+            margin: 0 5px;
+            padding: 8px 15px;
+            background: #6c757d;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .nav a:hover {
+            background: #545b62;
+        }
+        
+        .nav a.active {
+            background: #007bff;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 30px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Заголовок -->
+        <div class="header">
+            <h1>📊 Дашборд аптеки (Plotly)</h1>
+            <p>Проста візуалізація 6 агрегованих запитів</p>
+            <div class="nav">
+                <a href="#" class="active">Plotly</a>
+                <a href="/api/dashboard/bokeh/">Bokeh</a>
+            </div>
+        </div>
+        
+        <!-- Контроли -->
+        <div class="controls">
+            <div class="control-row">
+                <div>
+                    <label>Кількість ліків: <span class="value-display" id="limitValue">10</span></label>
+                    <input type="range" id="limitSlider" min="5" max="20" value="10">
+                </div>
+                
+                <div>
+                    <label>Рік:</label>
+                    <select id="yearSelect">
+                        <option value="">Всі роки</option>
+                        <option value="2024">2024</option>
+                        <option value="2023">2023</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label>Мін. покупок: <span class="value-display" id="ordersValue">1</span></label>
+                    <input type="range" id="ordersSlider" min="1" max="10" value="1">
+                </div>
+                
+                <div>
+                    <label>Мін. доставок: <span class="value-display" id="deliveriesValue">1</span></label>
+                    <input type="range" id="deliveriesSlider" min="1" max="10" value="1">
+                </div>
+            </div>
+            
+            <button class="btn" onclick="updateAllCharts()">Оновити всі графіки</button>
+        </div>
+        
+        <!-- Графіки -->
+        <div class="charts-grid">
+            <div class="chart-container">
+                <div class="chart-title">1. Топ ліків</div>
+                <div id="chart1" class="chart"></div>
+            </div>
+            
+            <div class="chart-container">
+                <div class="chart-title">2. Продажі по категоріях</div>
+                <div id="chart2" class="chart"></div>
+            </div>
+            
+            <div class="chart-container">
+                <div class="chart-title">3. Місячні продажі</div>
+                <div id="chart3" class="chart"></div>
+            </div>
+            
+            <div class="chart-container">
+                <div class="chart-title">4. Активні клієнти</div>
+                <div id="chart4" class="chart"></div>
+            </div>
+            
+            <div class="chart-container">
+                <div class="chart-title">5. Постачальники</div>
+                <div id="chart5" class="chart"></div>
+            </div>
+            
+            <div class="chart-container">
+                <div class="chart-title">6. Ціни по категоріях</div>
+                <div id="chart6" class="chart"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Глобальні параметри - СПОЧАТКУ ПУСТІ
+        let params = {};
+        let isFirstLoad = true;
+        
+        // Ініціалізація
+        document.addEventListener('DOMContentLoaded', function() {
+            // Ініціалізуємо параметри значеннями з форм
+            updateParamsFromControls();
+            
+            // Налаштування слайдерів
+            setupSlider('limitSlider', 'limitValue', 'limit');
+            setupSlider('ordersSlider', 'ordersValue', 'min_orders');
+            setupSlider('deliveriesSlider', 'deliveriesValue', 'min_deliveries');
+            
+            // Налаштування випадаючого списку
+            document.getElementById('yearSelect').addEventListener('change', function() {
+                params.year = this.value;
+            });
+            
+            // Завантаження всіх графіків при старті
+            updateAllCharts();
+        });
+        
+        // Оновлення параметрів з контролів
+        function updateParamsFromControls() {
+            params = {
+                limit: parseInt(document.getElementById('limitSlider').value) || 10,
+                year: document.getElementById('yearSelect').value || '',
+                min_orders: parseInt(document.getElementById('ordersSlider').value) || 1,
+                min_deliveries: parseInt(document.getElementById('deliveriesSlider').value) || 1
+            };
+        }
+        
+        // Налаштування слайдера
+        function setupSlider(sliderId, valueId, paramKey) {
+            const slider = document.getElementById(sliderId);
+            const valueSpan = document.getElementById(valueId);
+            
+            slider.addEventListener('input', function() {
+                valueSpan.textContent = this.value;
+                params[paramKey] = parseInt(this.value);
+            });
+        }
+        
+        // Оновлення всіх графіків
+        function updateAllCharts() {
+            console.log('Оновлення графіків з параметрами:', params);
+            
+            // Оновлюємо параметри з форм
+            updateParamsFromControls();
+            
+            // Завантажуємо кожен графік
+            for(let i = 1; i <= 6; i++) {
+                loadChart('chart' + i);
+            }
+        }
+        
+        // Завантаження одного графіка
+        function loadChart(chartId) {
+            const container = document.getElementById(chartId);
+            
+            // Показуємо спіннер
+            container.innerHTML = '<div class="loading">Завантаження...</div>';
+            
+            // Формуємо URL з параметрами - КОЖЕН РАЗ НОВИЙ ЗАПИТ
+            let url = `/api/dashboard/chart/${chartId}/?`;
+            let queryParams = [];
+            
+            if (chartId === 'chart1') {
+                queryParams.push(`limit=${params.limit}`);
+            }
+            if (chartId === 'chart3' && params.year) {
+                queryParams.push(`year=${params.year}`);
+            }
+            if (chartId === 'chart4') {
+                queryParams.push(`min_orders=${params.min_orders}`);
+            }
+            if (chartId === 'chart5') {
+                queryParams.push(`min_deliveries=${params.min_deliveries}`);
+            }
+            
+            url += queryParams.join('&');
+            
+            console.log(`Завантаження ${chartId}: ${url}`);
+            
+            // Запит до API з додаванням timestamp для уникнення кешування
+            fetch(url + '&_=' + Date.now())
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.success) {
+                        try {
+                            const graphData = JSON.parse(data.graph_json);
+                            
+                            // ПОВНІСТЮ видаляємо старий графік перед створенням нового
+                            Plotly.purge(container);
+                            
+                            // Створюємо новий графік
+                            Plotly.newPlot(container, graphData.data, graphData.layout, {
+                                responsive: true,
+                                displayModeBar: true
+                            });
+                        } catch (error) {
+                            console.error('Помилка парсингу графіка:', error);
+                            container.innerHTML = `<div style="color: red; text-align: center; padding: 20px;">Помилка графіка: ${error.message}</div>`;
+                        }
+                    } else {
+                        container.innerHTML = `<div style="color: red; text-align: center; padding: 20px;">Помилка API: ${data.error}</div>`;
+                    }
+                })
+                .catch(error => {
+                    console.error('Помилка завантаження:', error);
+                    container.innerHTML = `<div style="color: red; text-align: center; padding: 20px;">Помилка завантаження: ${error.message}</div>`;
+                });
+        }
+    </script>
+</body>
+</html>
