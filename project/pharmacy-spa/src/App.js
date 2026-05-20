@@ -3,6 +3,9 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './components/Login';
 import UsersList from './components/UsersList';
 import UserForm from './components/UserForm';
+import MedicinesList from './components/MedicinesList';
+import MedicineForm from './components/MedicineForm';
+import DemandsList from './components/DemandsList';
 import Navbar from './components/Navbar';
 
 function App() {
@@ -37,7 +40,16 @@ function App() {
             {isAuth && <Navbar role={userRole} onLogout={handleLogout} />}
             <Routes>
                 <Route path="/login" element={
-                    isAuth ? <Navigate to="/users" /> : <Login onLogin={handleLogin} />
+                    isAuth ? <Navigate to="/medicines" /> : <Login onLogin={handleLogin} />
+                } />
+                <Route path="/medicines" element={
+                    isAuth ? <MedicinesList role={userRole} /> : <Navigate to="/login" />
+                } />
+                <Route path="/medicines/create" element={
+                    isAuth && userRole === 'admin' ? <MedicineForm /> : <Navigate to="/medicines" />
+                } />
+                <Route path="/medicines/edit/:id" element={
+                    isAuth && userRole === 'admin' ? <MedicineForm /> : <Navigate to="/medicines" />
                 } />
                 <Route path="/users" element={
                     isAuth ? <UsersList role={userRole} /> : <Navigate to="/login" />
@@ -47,6 +59,9 @@ function App() {
                 } />
                 <Route path="/users/edit/:id" element={
                     isAuth && userRole === 'admin' ? <UserForm /> : <Navigate to="/users" />
+                } />
+                <Route path="/demands" element={
+                    isAuth ? <DemandsList /> : <Navigate to="/login" />
                 } />
                 <Route path="/" element={<Navigate to="/login" />} />
             </Routes>

@@ -7,9 +7,11 @@ function Navbar({ role, onLogout }) {
             <div style={styles.container}>
                 <h1 style={styles.logo}>💊 PharmaCare</h1>
                 <div style={styles.links}>
+                    <Link to="/medicines" style={styles.link}>Medicines</Link>
                     <Link to="/users" style={styles.link}>Users</Link>
+                    <Link to="/demands" style={styles.link}>Demands</Link>
                     {role === 'admin' && (
-                        <Link to="/users/create" style={styles.link}>Create User</Link>
+                        <Link to="/medicines/create" style={styles.link}>Add Medicine</Link>
                     )}
                     <button onClick={onLogout} style={styles.logoutBtn}>Logout</button>
                 </div>
@@ -31,6 +33,7 @@ const styles = {
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
+        flexWrap: 'wrap',
     },
     logo: {
         fontSize: '24px',
@@ -40,6 +43,7 @@ const styles = {
         display: 'flex',
         gap: '20px',
         alignItems: 'center',
+        flexWrap: 'wrap',
     },
     link: {
         color: 'white',
